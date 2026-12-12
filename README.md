@@ -12,6 +12,7 @@ Built in Rust on [Rune](https://github.com/anomalyco/rune), Anomaly's native GPU
 - Swipe right to keep, left to reject — or use the buttons. Decisions save as you go, so you can
   quit mid-card and resume.
 - Review grid to flip decisions; rejects go to the Trash (recoverable), never hard-deleted.
+- Eject the card from the home list (⏏) or from Review when you're done.
 - One-button export of keepers to R2/S3 (hand-rolled SigV4, multipart for big files, skips
   objects already in the bucket). The secret key lives in the macOS Keychain.
 

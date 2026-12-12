@@ -127,6 +127,10 @@ pub struct State {
     pub scanning: Option<String>,
     pub scan_error: Option<String>,
     pub drop_hover: bool,
+    /// Root of the card being ejected.
+    pub ejecting: Option<PathBuf>,
+    /// Result of the last eject: (ok, message), shown on the home screen.
+    pub eject_notice: Option<(bool, String)>,
 
     // Session
     pub root: Option<PathBuf>,
@@ -347,6 +351,16 @@ impl State {
     }
 
     /// Back to the card list.
+    /// Whether something is still reading from or writing to the open card (blocks ejecting it).
+    pub fn card_busy(&self) -> bool {
+        self.export.running || self.trashing || self.scanning.is_some()
+    }
+
+    /// Whether the open session's folder is a removable card under /Volumes.
+    pub fn session_on_card(&self) -> bool {
+        self.root.as_ref().is_some_and(|r| r.starts_with("/Volumes/"))
+    }
+
     pub fn close_session(&mut self) {
         self.persist();
         self.screen = Screen::Home;

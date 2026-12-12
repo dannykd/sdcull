@@ -54,6 +54,12 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
             .child(text(format!("Reading {name}…")).key("scan-label").role("status").font(look::LABEL).color(look::FAINT));
     } else if let Some(err) = &s.scan_error {
         status = status.child(text(err.clone()).key("scan-error").role("status").font(look::LABEL).color(look::DELETE));
+    } else if let Some((ok, msg)) = &s.eject_notice {
+        status = status.child(
+            row().key("eject-notice").role("status").gap(7.0).center_y()
+                .child(look::dot(if *ok { look::KEEP } else { look::DELETE }, 5.0))
+                .child(text(msg.clone()).font(look::LABEL).color(if *ok { look::MUTED } else { look::DELETE })),
+        );
     }
 
     let content = col()
@@ -93,7 +99,7 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
 }
 
 fn source_row(s: &State, i: usize, src: &Source) -> El {
-    let busy = s.scanning.is_some();
+    let busy = s.scanning.is_some() || s.ejecting.as_ref() == Some(&src.root);
     let scanning_this = s.scanning.as_deref() == Some(src.name.as_str());
     let (root, name) = (src.root.clone(), src.name.clone());
     let mut r = row()
@@ -116,6 +122,18 @@ fn source_row(s: &State, i: usize, src: &Source) -> El {
                 .child(text(src.name.clone()).font(look::H2).color(look::INK).truncate())
                 .child(text(src.root.display().to_string()).font(look::SMALL).color(look::FAINT).truncate_middle()),
         );
+    let ejecting_this = s.ejecting.as_ref() == Some(&src.root);
+    if src.is_card {
+        r = r.child(if ejecting_this {
+            spinner(&format!("source-{i}-eject-spin"), look::MUTED)
+        } else {
+            let can = s.ejecting.is_none() && !s.card_busy();
+            let (root, name) = (src.root.clone(), src.name.clone());
+            let b = look::round(&format!("source-{i}-eject"), "⏏", &format!("Eject {}", src.name), 30.0, Color::WHITE, can)
+                .help("Eject");
+            if can { b.on_press(move |s: &mut State| work::eject(s, root.clone(), name.clone())) } else { b }
+        });
+    }
     r = if scanning_this {
         r.child(spinner(&format!("source-{i}-spin"), look::MUTED))
     } else {

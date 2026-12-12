@@ -116,6 +116,32 @@ pub fn open_path(s: &mut State, path: &Path) {
     open_source(s, dir, name);
 }
 
+/// Eject the card mounted at `root`. Leaves the cull session first if it's on that card.
+pub fn eject(s: &mut State, root: PathBuf, name: String) {
+    if s.ejecting.is_some() || s.card_busy() {
+        return;
+    }
+    if s.root.as_ref().is_some_and(|r| r.starts_with(&root)) {
+        s.close_session();
+    }
+    s.eject_notice = None;
+    s.ejecting = Some(root.clone());
+    let Some(h) = s.handle.clone() else { return };
+    thread("sdcull-eject", move || {
+        let result = scan::eject(&root);
+        h.update(move |s, _| {
+            s.ejecting = None;
+            match result {
+                Ok(()) => {
+                    s.sources.retain(|src| src.root != root);
+                    s.eject_notice = Some((true, format!("{name} ejected. Safe to remove.")));
+                }
+                Err(e) => s.eject_notice = Some((false, format!("Couldn't eject {name}: {e}"))),
+            }
+        });
+    });
+}
+
 /// Ask, then move every rejected shot to the Trash.
 pub fn confirm_trash(s: &mut State) {
     let n = s.rejects().len();

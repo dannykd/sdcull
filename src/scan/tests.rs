@@ -284,3 +284,9 @@ fn bench_preview_24mp() {
     }
     println!("sources: {:?}", find_sources());
 }
+
+#[test]
+fn eject_refuses_a_path_that_is_not_mounted() {
+    let err = eject(std::path::Path::new("/Volumes/__sdcull_no_such_card__")).unwrap_err();
+    assert!(err.contains("isn't mounted"), "{err}");
+}

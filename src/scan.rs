@@ -358,7 +358,26 @@ fn embedded_preview(raw: &Path, max_px: u32, cache_dir: &Path, out: &Path) -> bo
 }
 
 // ---------------------------------------------------------------------------------------------
-// Trash
+// Trash and eject
+
+/// Safely eject the volume mounted at `root` (like Finder's ⏏). Blocking; usually under a second.
+/// Fails with diskutil's message when something still has files open on the card.
+pub fn eject(root: &Path) -> Result<(), String> {
+    if !root.exists() {
+        return Err(format!("{} isn't mounted.", root.display()));
+    }
+    let out = std::process::Command::new("/usr/sbin/diskutil")
+        .arg("eject")
+        .arg(root)
+        .output()
+        .map_err(|e| format!("Couldn't run diskutil: {e}"))?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let msg = String::from_utf8_lossy(&out.stderr).trim().to_owned();
+    let msg = if msg.is_empty() { String::from_utf8_lossy(&out.stdout).trim().to_owned() } else { msg };
+    Err(if msg.is_empty() { "The card couldn't be ejected.".into() } else { msg })
+}
 
 /// Move every file of `photo` to the Trash (recoverable). Never hard-deletes.
 ///

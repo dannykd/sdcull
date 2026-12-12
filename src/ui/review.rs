@@ -165,6 +165,20 @@ fn footer(s: &State) -> El {
         let label = format!("Move {rejects} rejected to Trash");
         left = left.child(button("trash", &label, Kind::Delete, true).on_press(|s: &mut State| work::confirm_trash(s)));
     }
+    if s.session_on_card() {
+        let can = !s.card_busy() && s.ejecting.is_none();
+        let b = button("eject-card", "⏏  Eject card", Kind::Ghost, can).help("Save your picks and eject the SD card");
+        left = left.child(if can {
+            b.on_press(|s: &mut State| {
+                // The card's mount point (/Volumes/NAME), even if a folder inside it was opened.
+                let root: std::path::PathBuf = s.root.clone().unwrap_or_default().components().take(3).collect();
+                let name = root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| s.source_name.clone());
+                work::eject(s, root, name);
+            })
+        } else {
+            b
+        });
+    }
     if let Some((ok, msg)) = &s.notice {
         left = left.child(text(msg.clone()).key("notice").role("status").font(look::LABEL).color(if *ok { look::MUTED } else { look::DELETE }).shrink().truncate());
     }

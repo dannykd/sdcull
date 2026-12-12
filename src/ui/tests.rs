@@ -158,3 +158,25 @@ fn ui_buttons_and_review_flip() {
     rt.frame(1.0 / 60.0);
     assert_eq!(decision(&rt, 0), Decision::Delete, "click flips keep -> delete");
 }
+
+#[test]
+fn ui_eject_button_ejects_without_opening_the_card() {
+    let s = State {
+        sources: vec![crate::model::Source { name: "FUJI_X-T5".into(), root: "/Volumes/FUJI_X-T5".into(), is_card: true }],
+        ..State::default()
+    };
+    let mut rt = super::app().with_state(s).headless_runtime(SIZE, Env::new(true, 1.0));
+    rt.frame(0.0);
+    assert_eq!(rt.state.screen, Screen::Home);
+
+    let (x, y) = rt.find("source-0-eject").expect("eject button on the card row");
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1.0 / 60.0);
+
+    // No handle in tests, so the eject itself doesn't run, but it was requested for this card…
+    assert_eq!(rt.state.ejecting.as_deref(), Some(std::path::Path::new("/Volumes/FUJI_X-T5")));
+    // …and the row underneath didn't also open (scan) the card.
+    assert_eq!(rt.state.scanning, None);
+    assert_eq!(rt.state.screen, Screen::Home);
+}
