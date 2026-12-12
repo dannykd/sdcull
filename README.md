@@ -35,6 +35,17 @@ Needs Rust 1.99.1 (pinned in `rust-toolchain.toml`) and the Xcode command-line t
 cargo run
 ```
 
+### Install as a Mac app
+
+```sh
+scripts/bundle.sh --install
+```
+
+Builds a release `SDCull.app` (icon included, ad-hoc signed) into `dist/` and copies it to
+`/Applications`. Drop it in your Dock from there. Without `--install` it only builds `dist/SDCull.app`.
+
+The icon is drawn with Rune in `src/bin/make_icon.rs` and rendered headless by the script.
+
 Exports land at `<prefix>/<YYYY-MM-DD>/<camera folder>/<file>` in your bucket.
 
 ### Headless renders
