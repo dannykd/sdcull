@@ -2,6 +2,7 @@
 name = "sdcull"
 version = "0.1.0"
 edition = "2024"
+default-run = "sdcull"
 description = "Cull photos straight off an SD card (keep / delete), then export keepers to Cloudflare R2 or S3. Built on Rune."
 license = "MIT"
 
